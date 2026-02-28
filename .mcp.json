@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/Users/aaron"]
+    },
+    "notes": {
+      "command": "node",
+      "args": ["/Users/aaron/Library/Application Support/Claude/Claude Extensions/ant.dir.ant.anthropic.notes/server/index.js"]
+    },
+    "imessage": {
+      "command": "node",
+      "args": ["/Users/aaron/Library/Application Support/Claude/Claude Extensions/ant.dir.ant.anthropic.imessage/server/index.js"]
+    }
+  }
+}

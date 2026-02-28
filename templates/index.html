@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<!--
+    Claude Code Chatbot - Frontend mit MCP Tool Anzeige
+    ====================================================
+    Zeigt verwendete Tools an und bietet Tool-Übersicht.
+    
+    Autor: Aaron (erstellt mit Claude)
+    Datum: Januar 2026
+-->
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Chatbot - Mit MCP Tools</title>
+    
+    <style>
+        /* Reset und Basis */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Header */
+        header {
+            background: #16213e;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #0f3460;
+        }
+        
+        header h1 {
+            font-size: 1.5rem;
+            color: #e94560;
+        }
+        
+        header p {
+            font-size: 0.85rem;
+            color: #888;
+        }
+        
+        /* Tools Button */
+        #tools-toggle {
+            background: #0f3460;
+            border: 1px solid #e94560;
+            color: #e94560;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        
+        #tools-toggle:hover {
+            background: #e94560;
+            color: white;
+        }
+        
+        /* Tools Panel (Sidebar) */
+        #tools-panel {
+            position: fixed;
+            right: -300px;
+            top: 0;
+            width: 300px;
+            height: 100vh;
+            background: #16213e;
+            border-left: 1px solid #0f3460;
+            padding: 1rem;
+            transition: right 0.3s ease;
+            z-index: 100;
+            overflow-y: auto;
+        }
+        
+        #tools-panel.open {
+            right: 0;
+        }
+        
+        #tools-panel h2 {
+            color: #e94560;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        #close-tools {
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        
+        .tool-card {
+            background: #1a1a2e;
+            border: 1px solid #0f3460;
+            border-radius: 8px;
+            padding: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        .tool-card h3 {
+            color: #4ecdc4;
+            font-size: 0.95rem;
+            margin-bottom: 0.25rem;
+        }
+        
+        .tool-card p {
+            color: #888;
+            font-size: 0.8rem;
+        }
+        
+        .tool-card .params {
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: #666;
+            margin-top: 0.25rem;
+        }
+        
+        /* Chat Container */
+        #chat-container {
+            flex: 1;
+            max-width: 800px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        /* Nachrichten */
+        .message {
+            padding: 1rem;
+            border-radius: 12px;
+            max-width: 85%;
+            line-height: 1.5;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .message.user {
+            background: #0f3460;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .message.assistant {
+            background: #16213e;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            border: 1px solid #0f3460;
+        }
+        
+        .message.error {
+            background: #3d1a1a;
+            border: 1px solid #e94560;
+            color: #ff8a8a;
+        }
+        
+        /* Tool-Badge in Nachrichten */
+        .tools-used {
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid #0f3460;
+        }
+        
+        .tool-badge {
+            display: inline-block;
+            background: #0f3460;
+            color: #4ecdc4;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.25rem;
+            font-family: monospace;
+        }
+        
+        .tools-label {
+            font-size: 0.7rem;
+            color: #666;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+        
+        /* Typing Indicator */
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 1rem;
+        }
+        
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #e94560;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+        
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        
+        /* Input Area */
+        #input-area {
+            background: #16213e;
+            padding: 1rem;
+            border-top: 1px solid #0f3460;
+        }
+        
+        #input-form {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        #message-input {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 1px solid #0f3460;
+            border-radius: 8px;
+            background: #1a1a2e;
+            color: #eee;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        
+        #message-input:focus {
+            border-color: #e94560;
+        }
+        
+        #send-btn {
+            padding: 0.75rem 1.5rem;
+            background: #e94560;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        #send-btn:hover { background: #ff6b6b; }
+        #send-btn:disabled { background: #555; cursor: not-allowed; }
+        
+        /* Status */
+        #status {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #666;
+            padding: 0.25rem;
+        }
+        
+        /* Code in Nachrichten */
+        .message pre {
+            background: #0a0a15;
+            padding: 0.75rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 0.5rem 0;
+        }
+        
+        .message code {
+            font-family: 'Fira Code', 'Monaco', monospace;
+            font-size: 0.9rem;
+        }
+        
+        /* Quick Actions */
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: #16213e;
+            border-bottom: 1px solid #0f3460;
+            justify-content: center;
+        }
+        
+        .quick-btn {
+            background: #0f3460;
+            border: 1px solid #0f3460;
+            color: #888;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .quick-btn:hover {
+            border-color: #4ecdc4;
+            color: #4ecdc4;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div>
+            <h1>🤖 Claude Chatbot</h1>
+            <p>Mit MCP Tools • Notizen • Zeit • Dateien</p>
+        </div>
+        <button id="tools-toggle">🛠️ Tools</button>
+    </header>
+    
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <button class="quick-btn" data-prompt="Wie spät ist es?">🕐 Zeit</button>
+        <button class="quick-btn" data-prompt="Zeige alle meine Notizen">📝 Notizen</button>
+        <button class="quick-btn" data-prompt="Was ist in meinem Home-Ordner?">📁 Home</button>
+        <button class="quick-btn" data-prompt="Speichere eine Notiz: Test-Notiz">💾 Speichern</button>
+    </div>
+    
+    <!-- Tools Panel (Sidebar) -->
+    <div id="tools-panel">
+        <h2>
+            🛠️ MCP Tools
+            <button id="close-tools">×</button>
+        </h2>
+        <div id="tools-list">
+            <!-- Wird per JavaScript gefüllt -->
+            <p style="color: #666;">Lade Tools...</p>
+        </div>
+    </div>
+    
+    <!-- Chat Container -->
+    <div id="chat-container">
+        <div class="message assistant">
+            Hallo! Ich bin Claude mit erweiterten Fähigkeiten. 🛠️<br><br>
+            Ich kann:
+            <ul style="margin: 0.5rem 0 0 1.5rem;">
+                <li>Notizen für dich speichern und verwalten</li>
+                <li>Dir die aktuelle Zeit sagen</li>
+                <li>Dateien in Verzeichnissen auflisten</li>
+            </ul>
+            <br>
+            Probiere es aus! Was kann ich für dich tun?
+        </div>
+    </div>
+    
+    <!-- Status -->
+    <div id="status"></div>
+    
+    <!-- Input Area -->
+    <div id="input-area">
+        <form id="input-form">
+            <input 
+                type="text" 
+                id="message-input" 
+                placeholder="Schreibe eine Nachricht..."
+                autocomplete="off"
+            >
+            <button type="submit" id="send-btn">Senden</button>
+        </form>
+    </div>
+
+    <script>
+        // ================================================================
+        // DOM Elemente
+        // ================================================================
+        const chatContainer = document.getElementById('chat-container');
+        const inputForm = document.getElementById('input-form');
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+        const statusEl = document.getElementById('status');
+        const toolsPanel = document.getElementById('tools-panel');
+        const toolsToggle = document.getElementById('tools-toggle');
+        const closeTools = document.getElementById('close-tools');
+        const toolsList = document.getElementById('tools-list');
+        
+        // ================================================================
+        // Tools Panel
+        // ================================================================
+        
+        toolsToggle.addEventListener('click', () => {
+            toolsPanel.classList.add('open');
+        });
+        
+        closeTools.addEventListener('click', () => {
+            toolsPanel.classList.remove('open');
+        });
+        
+        // Tools vom Backend laden
+        async function loadTools() {
+            try {
+                const response = await fetch('/tools');
+                const data = await response.json();
+                
+                toolsList.innerHTML = data.tools.map(tool => `
+                    <div class="tool-card">
+                        <h3>🔧 ${tool.name}</h3>
+                        <p>${tool.description}</p>
+                        ${Object.keys(tool.params).length > 0 
+                            ? `<div class="params">Params: ${JSON.stringify(tool.params)}</div>`
+                            : ''
+                        }
+                    </div>
+                `).join('');
+            } catch (e) {
+                toolsList.innerHTML = '<p style="color: #e94560;">Fehler beim Laden der Tools</p>';
+            }
+        }
+        
+        loadTools();
+        
+        // ================================================================
+        // Quick Actions
+        // ================================================================
+        
+        document.querySelectorAll('.quick-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const prompt = btn.dataset.prompt;
+                messageInput.value = prompt;
+                inputForm.dispatchEvent(new Event('submit'));
+            });
+        });
+        
+        // ================================================================
+        // UI Funktionen
+        // ================================================================
+        
+        function addMessage(text, type = 'assistant', toolsUsed = []) {
+            const msg = document.createElement('div');
+            msg.className = `message ${type}`;
+            
+            // Markdown-lite formatieren
+            let formattedText = text
+                .replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
+            
+            msg.innerHTML = formattedText;
+            
+            // Tools-Badge hinzufügen wenn Tools verwendet wurden
+            if (toolsUsed.length > 0) {
+                const toolsDiv = document.createElement('div');
+                toolsDiv.className = 'tools-used';
+                toolsDiv.innerHTML = `
+                    <span class="tools-label">🔧 Verwendete Tools:</span>
+                    ${toolsUsed.map(t => `<span class="tool-badge">${t.name}</span>`).join('')}
+                `;
+                msg.appendChild(toolsDiv);
+            }
+            
+            chatContainer.appendChild(msg);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            return msg;
+        }
+        
+        function showTyping() {
+            const indicator = document.createElement('div');
+            indicator.id = 'typing';
+            indicator.className = 'message assistant typing-indicator';
+            indicator.innerHTML = '<span></span><span></span><span></span>';
+            chatContainer.appendChild(indicator);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        function hideTyping() {
+            const indicator = document.getElementById('typing');
+            if (indicator) indicator.remove();
+        }
+        
+        function setStatus(text) {
+            statusEl.textContent = text;
+        }
+        
+        function setLoading(loading) {
+            sendBtn.disabled = loading;
+            messageInput.disabled = loading;
+            if (!loading) messageInput.focus();
+        }
+        
+        // ================================================================
+        // Chat Funktion
+        // ================================================================
+        
+        async function sendMessage(message) {
+            addMessage(message, 'user');
+            setLoading(true);
+            showTyping();
+            setStatus('Claude denkt nach...');
+            
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message }),
+                });
+                
+                hideTyping();
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Antwort mit Tools-Info anzeigen
+                    addMessage(data.response, 'assistant', data.tools_used || []);
+                    
+                    // Status mit Tool-Info
+                    const toolCount = (data.tools_used || []).length;
+                    if (toolCount > 0) {
+                        setStatus(`${toolCount} Tool(s) verwendet • Max Plan`);
+                    } else {
+                        setStatus('Max Plan - keine zusätzlichen Kosten');
+                    }
+                } else {
+                    addMessage(`❌ Fehler: ${data.error}`, 'error');
+                    setStatus('Fehler');
+                }
+            } catch (error) {
+                hideTyping();
+                addMessage(`❌ Verbindungsfehler: ${error.message}`, 'error');
+                setStatus('Keine Verbindung');
+            } finally {
+                setLoading(false);
+            }
+        }
+        
+        // ================================================================
+        // Event Listener
+        // ================================================================
+        
+        inputForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const message = messageInput.value.trim();
+            if (!message) return;
+            messageInput.value = '';
+            sendMessage(message);
+        });
+        
+        messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                inputForm.dispatchEvent(new Event('submit'));
+            }
+        });
+        
+        messageInput.focus();
+    </script>
+</body>
+</html>
